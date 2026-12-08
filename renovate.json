@@ -2,17 +2,33 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended",
-    ":dependencyDashboard",
     ":semanticCommits",
-    ":separateMajorReleases",
-    ":combinePatchMinorReleases",
-    ":label(database)"
+    ":label(database)",
+    "helpers:pinGitHubActionDigests",
+    "docker:pinDigests"
+  ],
+  "customManagers": [
+    {
+      "description": "Flyway is launched by docker run, which no built-in manager reads",
+      "customType": "regex",
+      "managerFilePatterns": ["/ci\\.yml$/"],
+      "matchStrings": ["(?<depName>flyway/flyway):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]+)"],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "description": "Linters ci:install-tools pins to repo-checks.yml's versions",
+      "customType": "regex",
+      "managerFilePatterns": ["/^Taskfile\\.yml$/"],
+      "matchStrings": ["(?<depName>yamllint|sqlfluff)==(?<currentValue>[^\\s]+)"],
+      "datasourceTemplate": "pypi"
+    }
   ],
   "timezone": "Europe/Riga",
   "schedule": ["every weekend"],
+  "minimumReleaseAge": "7 days",
   "packageRules": [
     {
-      "matchManagers": ["dockerfile", "docker-compose"],
+      "matchManagers": ["docker-compose", "custom.regex"],
       "matchPackageNames": ["/postgres/", "/flyway/"],
       "matchUpdateTypes": ["patch"],
       "groupName": "PostgreSQL & Flyway patches",
@@ -21,7 +37,7 @@
       "labels": ["docker", "postgres", "automerge"]
     },
     {
-      "matchManagers": ["dockerfile", "docker-compose"],
+      "matchManagers": ["docker-compose", "custom.regex"],
       "matchPackageNames": ["/postgres/", "/flyway/"],
       "matchUpdateTypes": ["minor", "major"],
       "groupName": "PostgreSQL & Flyway updates",
@@ -33,6 +49,21 @@
       "groupName": "GitHub Actions",
       "automerge": true,
       "labels": ["ci"]
+    },
+    {
+      "description": "PostgreSQL stays on 18, the RDS version prod targets",
+      "matchPackageNames": ["postgres"],
+      "allowedVersions": "<19"
+    },
+    {
+      "description": "CI tests against the current postgres-image build; latest has no release age to pass",
+      "matchPackageNames": ["ghcr.io/gunarsk-portfolio/postgres-image"],
+      "pinDigests": false
+    },
+    {
+      "description": "Our own workflows skip the release-age wait",
+      "matchPackageNames": ["GunarsK-portfolio/workflows"],
+      "minimumReleaseAge": null
     }
   ],
   "prHourlyLimit": 5,

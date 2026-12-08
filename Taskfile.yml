@@ -94,5 +94,5 @@ tasks:
   ci:install-tools:
     desc: Install CI/CD tools (requires pip and npm)
     cmds:
-      - python -m pip install yamllint sqlfluff
+      - python -m pip install yamllint==1.38.0 sqlfluff==4.5.0
       - npm install -g markdownlint-cli2

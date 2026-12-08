@@ -10,7 +10,7 @@ CREATE TABLE audit.change_log (
     changed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     old_data JSONB, -- Previous values (NULL for INSERT)
     new_data JSONB, -- New values (NULL for DELETE)
-    changed_fields TEXT [], -- Array of field names that changed (for UPDATE)
+    changed_fields TEXT[], -- Array of field names that changed (for UPDATE)
     client_ip VARCHAR(50), -- Optional: for additional context
     user_agent TEXT -- Optional: for additional context
 );
