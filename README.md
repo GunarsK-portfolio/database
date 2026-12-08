@@ -266,7 +266,7 @@ task ci:lint-yaml         # Lint YAML files with yamllint
 task ci:lint-sql          # Lint SQL migration files with sqlfluff
 task ci:lint-markdown     # Lint Markdown files with markdownlint-cli2
 task ci:check-migrations  # Validate migration file naming
-task ci:install-tools     # Install CI/CD tools (yamllint, sqlfluff, markdownlint-cli2)
+task ci:install-tools     # Install CI/CD tools (yamllint, sqlfluff)
 
 ```
 

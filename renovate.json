@@ -21,6 +21,14 @@
       "managerFilePatterns": ["/^Taskfile\\.yml$/"],
       "matchStrings": ["(?<depName>yamllint|sqlfluff)==(?<currentValue>[^\\s]+)"],
       "datasourceTemplate": "pypi"
+    },
+    {
+      "description": "markdownlint-cli2 npx pin, which no built-in manager reads",
+      "customType": "regex",
+      "managerFilePatterns": ["/^Taskfile\\.yml$/"],
+      "matchStrings": ["markdownlint-cli2@(?<currentValue>[^\\s]+)"],
+      "depNameTemplate": "markdownlint-cli2",
+      "datasourceTemplate": "npm"
     }
   ],
   "timezone": "Europe/Riga",
