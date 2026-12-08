@@ -58,23 +58,17 @@ tasks:
   ci:lint-yaml:
     desc: Lint YAML files
     cmds:
-      - cmd: python -m yamllint .
-        platforms: [windows]
-      - cmd: yamllint .
-        platforms: [linux, darwin]
+      - python -m yamllint .
 
   ci:lint-sql:
     desc: Lint SQL migration files
     cmds:
-      - cmd: python -m sqlfluff lint migrations/ --dialect postgres
-        platforms: [windows]
-      - cmd: sqlfluff lint migrations/ --dialect postgres
-        platforms: [linux, darwin]
+      - python -m sqlfluff lint migrations/ --dialect postgres
 
   ci:lint-markdown:
     desc: Lint Markdown files
     cmds:
-      - markdownlint-cli2
+      - npx --yes markdownlint-cli2@0.24.2
 
   ci:check-migrations:
     desc: Validate migration file naming convention
@@ -92,7 +86,6 @@ tasks:
         platforms: [linux, darwin]
 
   ci:install-tools:
-    desc: Install CI/CD tools (requires pip and npm)
+    desc: Install CI/CD tools (requires pip)
     cmds:
-      - python -m pip install yamllint sqlfluff
-      - npm install -g markdownlint-cli2
+      - python -m pip install yamllint==1.38.0 sqlfluff==4.5.0

@@ -2,51 +2,34 @@ name: CI
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [main, develop]
   pull_request:
-    branches: [ main, develop ]
-  workflow_dispatch: # Allow manual trigger
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FLYWAY_IMAGE: "flyway/flyway:13@sha256:9d5a0f832e80523102ab5a3ff8add9cdf8d7025de771bc5e573609af74ffbed7"
 
 jobs:
-  # Job 1: Validate YAML files
-  yaml-lint:
-    name: YAML Lint
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: YAML Lint
-        uses: ibiqlik/action-yamllint@v3
-        with:
-          file_or_dir: .
-          config_file: .yamllint.yml
-          strict: true
-        continue-on-error: true
-
-  # Job 2: Validate Docker Compose
-  docker-compose-validate:
-    name: Docker Compose Validation
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: Validate docker-compose.yml syntax
-        run: docker compose config --quiet --no-interpolate
-
-  # Job 3: Test Flyway migrations against real PostgreSQL
   flyway-migration-test:
     name: Flyway Migration Test
     runs-on: ubuntu-latest
+    # The runner pulls the GHCR service image with the job token
+    permissions:
+      contents: read
+      packages: read
 
+    # Throwaway credentials; pg_cron needs the database named postgres
     services:
       postgres:
         image: ghcr.io/gunarsk-portfolio/postgres-image:latest
         env:
-          POSTGRES_USER: ${{ secrets.CI_DB_USER }}
-          POSTGRES_PASSWORD: ${{ secrets.CI_DB_PASSWORD }}
-          POSTGRES_DB: ${{ secrets.CI_DB_NAME }}
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_ci_pass
+          POSTGRES_DB: postgres
         options: >-
           --health-cmd pg_isready
           --health-interval 10s
@@ -57,7 +40,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Check migration file naming
         run: |
@@ -77,8 +60,8 @@ jobs:
           prev=""
           for file in migrations/V*.sql; do
             current=$(basename "$file" | cut -d'_' -f1 | sed 's/V//')
-            if [[ -n "$prev" && "$current" < "$prev" ]]; then
-              echo "ERROR: Migrations are not in chronological order"
+            if [[ -n "$prev" && ! "$current" > "$prev" ]]; then
+              echo "ERROR: Migration versions are not strictly increasing"
               echo "Found $current after $prev"
               exit 1
             fi
@@ -90,8 +73,8 @@ jobs:
         run: |
           docker run --rm \
             --network host \
-            -e PGPASSWORD=${{ secrets.CI_DB_PASSWORD }} \
-            -e POSTGRES_DB=${{ secrets.CI_DB_NAME }} \
+            -e PGPASSWORD=postgres_ci_pass \
+            -e POSTGRES_DB=postgres \
             -e FLYWAY_USER=portfolio_owner \
             -e FLYWAY_PASSWORD=portfolio_owner_ci_pass \
             -e DB_USER=portfolio_admin \
@@ -103,18 +86,18 @@ jobs:
             -v ${{ github.workspace }}/docker/postgres:/scripts \
             ghcr.io/gunarsk-portfolio/postgres-image:latest \
             sh -c "envsubst < /scripts/init-users.sql.template | \
-              psql -h localhost -U ${{ secrets.CI_DB_USER }} \
-              -d ${{ secrets.CI_DB_NAME }}"
+              psql -h localhost -U postgres \
+              -d postgres"
 
       - name: Run Flyway migrations
         run: |
           docker run --rm \
             --network host \
             -v ${{ github.workspace }}/migrations:/flyway/sql \
-            flyway/flyway:11 \
-            -url=jdbc:postgresql://localhost:5432/${{ secrets.CI_DB_NAME }} \
-            -user=${{ secrets.CI_DB_USER }} \
-            -password=${{ secrets.CI_DB_PASSWORD }} \
+            ${{ env.FLYWAY_IMAGE }} \
+            -url=jdbc:postgresql://localhost:5432/postgres \
+            -user=portfolio_owner \
+            -password=portfolio_owner_ci_pass \
             -connectRetries=5 \
             migrate
 
@@ -122,89 +105,36 @@ jobs:
         run: |
           docker run --rm \
             --network host \
-            flyway/flyway:11 \
-            -url=jdbc:postgresql://localhost:5432/${{ secrets.CI_DB_NAME }} \
-            -user=${{ secrets.CI_DB_USER }} \
-            -password=${{ secrets.CI_DB_PASSWORD }} \
+            ${{ env.FLYWAY_IMAGE }} \
+            -url=jdbc:postgresql://localhost:5432/postgres \
+            -user=portfolio_owner \
+            -password=portfolio_owner_ci_pass \
             info
 
-  # Job 4: SQL Linting
-  sql-lint:
-    name: SQL Lint
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
+  repo-checks:
+    name: Repo checks
+    uses: GunarsK-portfolio/workflows/.github/workflows/repo-checks.yml@91debd9e8ff9c4b367053ede646ce91544355861 # main
+    with:
+      # docs/SCHEMA.md's history holds a compose-host connection URI with dev credentials
+      trufflehog-exclude-detectors: JDBC,Roaring,Postgres
+      yaml-lint: true
+      compose-validate: true
+      sql-lint-paths: 'migrations/'
 
-      - name: Setup Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: '3.15'
-
-      - name: Install sqlfluff
-        run: pip install sqlfluff
-
-      - name: Lint SQL files
-        run: |
-          sqlfluff lint migrations/ --dialect postgres || true
-        continue-on-error: true
-
-  # Job 5: Security - Check for secrets
-  secret-scan:
-    name: Secret Scanning
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: TruffleHog Secret Scan
-        uses: trufflesecurity/trufflehog@v3.100.1
-        with:
-          extra_args: --only-verified
-
-  # Job 6: Markdown lint
-  markdown-lint:
-    name: Markdown Lint
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: Lint Markdown files
-        uses: DavidAnson/markdownlint-cli2-action@v25
-        with:
-          globs: '**/*.md'
-        continue-on-error: true
-
-  # Job 7: Workflow lint - Validate GitHub Actions workflows
-  workflow-lint:
-    name: Workflow Lint
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: Install actionlint
-        env:
-          ACTIONLINT_VERSION: 1.7.12
-        run: |
-          BASE="https://raw.githubusercontent.com/rhysd/actionlint/v$ACTIONLINT_VERSION"
-          bash <(curl -s "$BASE/scripts/download-actionlint.bash") "$ACTIONLINT_VERSION" /tmp
-
-      - name: Run actionlint
-        run: /tmp/actionlint -color
-
-  # Summary job - require all to pass
   ci-success:
     name: CI Success
-    runs-on: ubuntu-latest
-    needs: [yaml-lint, docker-compose-validate, flyway-migration-test, sql-lint, secret-scan, markdown-lint, workflow-lint]
     if: always()
+    runs-on: ubuntu-latest
+    needs: [flyway-migration-test, repo-checks]
     steps:
       - name: Check all jobs status
         run: |
           if [[ "${{ contains(needs.*.result, 'failure') }}" == "true" ]]; then
             echo "One or more CI jobs failed"
+            exit 1
+          fi
+          if [[ "${{ contains(needs.*.result, 'cancelled') }}" == "true" ]]; then
+            echo "One or more CI jobs were cancelled"
             exit 1
           fi
           echo "All CI jobs passed successfully!"

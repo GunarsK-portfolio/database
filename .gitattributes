@@ -1,0 +1,2 @@
+# LF everywhere so the shell scripts Compose mounts into Linux containers work from Windows checkouts.
+* text=auto eol=lf
