@@ -46,9 +46,9 @@ jobs:
         run: |
           echo "Checking Flyway migration file naming..."
           for file in migrations/*.sql; do
-            if [[ ! $(basename "$file") =~ ^V[0-9]{14}__[a-z0-9_]+\.sql$ ]]; then
+            if [[ ! $(basename "$file") =~ ^(V[0-9]{14}|R)__[a-z0-9_]+\.sql$ ]]; then
               echo "ERROR: Invalid migration file name: $(basename "$file")"
-              echo "Expected format: V{timestamp}__description.sql (e.g., V20251016135800__create_users_table.sql)"
+              echo "Expected format: V{timestamp}__description.sql or R__description.sql"
               exit 1
             fi
           done
@@ -105,6 +105,7 @@ jobs:
         run: |
           docker run --rm \
             --network host \
+            -v ${{ github.workspace }}/migrations:/flyway/sql \
             ${{ env.FLYWAY_IMAGE }} \
             -url=jdbc:postgresql://localhost:5432/postgres \
             -user=portfolio_owner \
@@ -117,6 +118,7 @@ jobs:
     with:
       # docs/SCHEMA.md's history holds a compose-host connection URI with dev credentials
       trufflehog-exclude-detectors: JDBC,Roaring,Postgres
+      dockerfile-scan-ref: '.'
       yaml-lint: true
       compose-validate: true
       sql-lint-paths: 'migrations/'

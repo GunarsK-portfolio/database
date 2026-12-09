@@ -36,7 +36,7 @@
   "minimumReleaseAge": "7 days",
   "packageRules": [
     {
-      "matchManagers": ["docker-compose", "custom.regex"],
+      "matchManagers": ["docker-compose", "custom.regex", "dockerfile"],
       "matchPackageNames": ["/postgres/", "/flyway/"],
       "matchUpdateTypes": ["patch"],
       "groupName": "PostgreSQL & Flyway patches",
@@ -45,7 +45,7 @@
       "labels": ["docker", "postgres", "automerge"]
     },
     {
-      "matchManagers": ["docker-compose", "custom.regex"],
+      "matchManagers": ["docker-compose", "custom.regex", "dockerfile"],
       "matchPackageNames": ["/postgres/", "/flyway/"],
       "matchUpdateTypes": ["minor", "major"],
       "groupName": "PostgreSQL & Flyway updates",

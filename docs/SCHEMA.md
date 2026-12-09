@@ -2,7 +2,7 @@
 
 ## Overview
 
-PostgreSQL 18 database with 6 schemas, 25 tables, and 4-tier user security model.
+PostgreSQL 18 database with 6 schemas and a 4-tier user security model.
 
 ## Schemas
 
@@ -33,24 +33,18 @@ Authentication users for admin portal access.
 | Column | Type | Constraints | Description |
 | ------ | ---- | ----------- | ----------- |
 | id | BIGSERIAL | PRIMARY KEY | Unique user identifier |
-| username | VARCHAR(50) | UNIQUE, NOT NULL | Unique username for login |
-| email | VARCHAR(100) | UNIQUE, NOT NULL | Unique email address |
+| username | VARCHAR(50) | NOT NULL | Username for login, unique case-insensitively |
+| email | VARCHAR(100) | NOT NULL | Email address, unique case-insensitively |
 | password_hash | VARCHAR(255) | NOT NULL | Bcrypt hashed password |
 | email_verified | BOOLEAN | NOT NULL, DEFAULT FALSE | Whether the user has verified their email address |
 | display_name | VARCHAR(100) | | User-chosen display name (optional) |
-| role_id | INT | FK → roles | User's role for RBAC permissions |
 | created_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Timestamp when user was created |
 | updated_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Timestamp when user was last updated |
 
-**Foreign Keys:**
-
-- `role_id` → `auth.roles(id)`
-
 **Indexes:**
 
-- `idx_users_username` on username
-- `idx_users_email` on email
-- `idx_users_role_id` on role_id
+- `idx_users_username_lower` UNIQUE on lower(username)
+- `idx_users_email_lower` UNIQUE on lower(email)
 
 **Triggers:**
 
@@ -69,7 +63,7 @@ User roles for role-based access control.
 | name | VARCHAR(100) | NOT NULL | Human-readable role name |
 | created_at | TIMESTAMPTZ | DEFAULT NOW() | Timestamp when role was created |
 
-**Seed Data:** admin, read-only
+**Reference Data:** `migrations/R__002_seed_roles.sql`
 
 ---
 
@@ -84,8 +78,7 @@ Protected resources for permission assignments.
 | name | VARCHAR(100) | NOT NULL | Human-readable resource name |
 | created_at | TIMESTAMPTZ | DEFAULT NOW() | Timestamp when resource was created |
 
-**Seed Data:** profile, work_experience, certifications, projects, skills,
-miniatures, files, users, messages
+**Reference Data:** `migrations/R__001_seed_resources.sql`
 
 ---
 
@@ -111,6 +104,30 @@ Permission assignments linking roles to resources with access levels.
 - `idx_role_scopes_role_id` on role_id
 
 **Permission Hierarchy:** none(0) < read(1) < edit(2) < delete(3)
+
+---
+
+#### user_roles
+
+Junction table mapping users to their assigned roles.
+
+| Column | Type | Constraints | Description |
+| ------ | ---- | ----------- | ----------- |
+| id | BIGSERIAL | PRIMARY KEY | Unique user-role assignment identifier |
+| user_id | BIGINT | FK → users, NOT NULL | Reference to auth.users |
+| role_id | INT | FK → roles, NOT NULL | Reference to auth.roles |
+| created_at | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() | Timestamp when the role was assigned |
+
+**Foreign Keys:**
+
+- `user_id` → `auth.users(id)` ON DELETE CASCADE
+- `role_id` → `auth.roles(id)` ON DELETE CASCADE
+
+**Unique:** (user_id, role_id)
+
+**Indexes:**
+
+- `idx_user_roles_role_id` on role_id
 
 ---
 
@@ -676,7 +693,7 @@ Audit trail of all data changes in the system.
 | ------ | ---- | ----------- | ----------- |
 | id | BIGSERIAL | PRIMARY KEY | Unique audit log identifier |
 | table_name | VARCHAR(100) | NOT NULL | Name of the table that was modified |
-| schema_name | VARCHAR(100) | NOT NULL | Schema name (auth, portfolio, miniatures, storage) |
+| schema_name | VARCHAR(100) | NOT NULL | Schema of the modified table |
 | record_id | BIGINT | NOT NULL | ID of the record that was modified |
 | action | VARCHAR(20) | NOT NULL | Action performed: INSERT, UPDATE, or DELETE |
 | user_id | BIGINT | | User ID who made the change (NULL for system/migration changes) |
@@ -715,7 +732,7 @@ COMMIT;
 
 ### Auth Domain
 
-- `users.role_id` → `roles` (N:1)
+- `users` ←→ `roles` via `user_roles` (M:N)
 - `roles` ←→ `resources` via `role_scopes` (M:N)
 - `verification_tokens.user_id` → `users` (N:1)
 
@@ -744,7 +761,7 @@ COMMIT;
 
 ### Audit Logging
 
-- Automatic change tracking via triggers on 13 critical tables
+- Automatic change tracking via `audit.log_change()` triggers
 - Captures user context (user_id, username, client_ip)
 - JSONB snapshots of before/after data
 - Changed fields tracking for UPDATEs
@@ -759,19 +776,3 @@ COMMIT;
 
 - `updated_at` columns auto-update via triggers
 - Reusable `public.update_updated_at_column()` function
-
-## Connection Strings
-
-```bash
-# DDL operations (migrations)
-postgresql://portfolio_owner:portfolio_owner_dev_pass@localhost:5432/portfolio
-
-# API/backend (CRUD operations)
-postgresql://portfolio_admin:portfolio_admin_dev_pass@localhost:5432/portfolio
-
-# Messaging worker (messaging schema)
-postgresql://portfolio_messaging:portfolio_messaging_dev_pass@localhost:5432/portfolio
-
-# Public/read-only access
-postgresql://portfolio_public:portfolio_public_dev_pass@localhost:5432/portfolio
-```
