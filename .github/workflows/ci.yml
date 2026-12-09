@@ -113,7 +113,7 @@ jobs:
 
   repo-checks:
     name: Repo checks
-    uses: GunarsK-portfolio/workflows/.github/workflows/repo-checks.yml@f84106ee94e1e5959032ac66e617060d13475632 # main
+    uses: GunarsK-portfolio/workflows/.github/workflows/repo-checks.yml@a70fc9313843551671115bb726cc7a03669ad25c # main
     with:
       # docs/SCHEMA.md's history holds a compose-host connection URI with dev credentials
       trufflehog-exclude-detectors: JDBC,Roaring,Postgres
