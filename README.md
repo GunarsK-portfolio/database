@@ -8,8 +8,9 @@ PostgreSQL database schema with Flyway migrations for the portfolio project.
 
 This repository contains:
 
-- Database schema migrations (Flyway versioned)
-- Seed data for development
+- Database schema migrations (Flyway versioned) and reference data (Flyway
+  repeatable) in `migrations/`, the only files staging and prod run
+- Seed data for development in `seeds/`
 - Database setup scripts
 - Audit logging for data changes
 - Query performance monitoring (optional)
@@ -29,10 +30,10 @@ definitions, relationships, and column descriptions
 
 | Schema | Purpose | Tables |
 | ------ | ------- | ------ |
-| `auth` | Authentication & RBAC | users, roles, resources, role_scopes |
+| `auth` | Authentication & RBAC | users, roles, resources, role_scopes, user_roles, verification_tokens |
 | `portfolio` | Professional portfolio | profile, work_experience, certifications, projects, skills |
 | `miniatures` | Miniature painting | themes, projects, techniques, paints, files |
-| `messaging` | Contact form | contact_messages, recipients, delivery_attempts |
+| `messaging` | Contact form | emails, recipients, delivery_attempts |
 | `storage` | File storage (S3) | files |
 | `audit` | Change tracking | change_log, action_log, query_stats (view) |
 
@@ -41,8 +42,8 @@ definitions, relationships, and column descriptions
 | User | Password (dev) | Purpose |
 | ---- | -------------- | ------- |
 | `portfolio_owner` | portfolio_owner_dev_pass | Flyway migrations (DDL) |
-| `portfolio_admin` | portfolio_admin_dev_pass | Admin API (CRUD) |
-| `portfolio_messaging` | portfolio_messaging_dev_pass | Messaging worker (messaging schema) |
+| `portfolio_admin` | portfolio_admin_dev_pass | admin-api, auth-service, files-api (CRUD) |
+| `portfolio_messaging` | portfolio_messaging_dev_pass | messaging-api, messaging-service (messaging schema) |
 | `portfolio_public` | portfolio_public_dev_pass | Public API (SELECT only) |
 
 ## Quick Start
@@ -73,14 +74,12 @@ docker compose run --rm flyway migrate
 
 Includes:
 
-- Database users and schemas
-- Core tables (users, profile, work experience, certifications, projects, skills)
-- Miniature painting tables (themes, projects, techniques, paints, files)
-- Messaging tables (contact messages, recipients, delivery attempts)
-- RBAC tables (roles, resources, role_scopes)
+- Database users and the schemas above
 - Audit logging with automatic triggers
 - Query performance monitoring setup
-- Seed data: admin/demo users, roles, 120+ paints, 20 techniques, skill types
+- Reference data: RBAC resources, roles and role scopes, 20 painting techniques
+
+Seeds (dev only): admin/demo users, paints, skill types and sample content.
 
 ## Features
 
@@ -117,10 +116,10 @@ ORDER BY total_exec_time DESC;
 # Owner (for migrations)
 postgresql://portfolio_owner:portfolio_owner_dev_pass@localhost:5432/portfolio
 
-# Admin (for admin-api, auth-service)
+# Admin (for admin-api, auth-service, files-api)
 postgresql://portfolio_admin:portfolio_admin_dev_pass@localhost:5432/portfolio
 
-# Messaging (for messaging-service)
+# Messaging (for messaging-api, messaging-service)
 postgresql://portfolio_messaging:portfolio_messaging_dev_pass@localhost:5432/portfolio
 
 # Public (for public-api)
@@ -177,6 +176,7 @@ This database is used by:
 | auth-service | portfolio_admin | CRUD (auth schema) |
 | admin-api | portfolio_admin | CRUD |
 | files-api | portfolio_admin | CRUD (storage schema) |
+| messaging-api | portfolio_messaging | CRUD (messaging schema) |
 | messaging-service | portfolio_messaging | CRUD (messaging schema) |
 | public-api | portfolio_public | SELECT only |
 

@@ -18,8 +18,9 @@ Runs on:
    - Verifies migrations are in chronological order
    - Actually executes migrations to ensure they work
 2. **Repo checks** - YAML lint, Docker Compose validation, SQL lint (sqlfluff),
-   secret scanning (TruffleHog), Markdown lint and workflow lint (actionlint),
-   from the shared workflows in [GunarsK-portfolio/workflows][workflows]
+   secret scanning (TruffleHog), Markdown lint, workflow lint (actionlint) and
+   Dockerfile scan (Trivy config), from the shared workflows in
+   [GunarsK-portfolio/workflows][workflows]
 3. **CI Success** - Fails if any job failed or was cancelled
 
 [workflows]: https://github.com/GunarsK-portfolio/workflows

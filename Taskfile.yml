@@ -77,7 +77,7 @@ tasks:
         platforms: [windows]
       - cmd: |
           for file in migrations/*.sql; do
-            if [[ ! $(basename "$file") =~ ^V[0-9]{14}__[a-z0-9_]+\.sql$ ]]; then
+            if [[ ! $(basename "$file") =~ ^(V[0-9]{14}|R)__[a-z0-9_]+\.sql$ ]]; then
               echo "ERROR: Invalid migration file name: $(basename "$file")"
               exit 1
             fi
