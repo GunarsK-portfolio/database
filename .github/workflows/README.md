@@ -23,4 +23,10 @@ Runs on:
    [GunarsK-portfolio/workflows][workflows]
 3. **CI Success** - Fails if any job failed or was cancelled
 
+### Release (`release.yml`)
+
+Runs on a `v*` tag: publishes the tagged commit's arm64 migrations image to
+ghcr.io under that tag, once the commit has a green CI run, through the shared
+workflows in [GunarsK-portfolio/workflows][workflows].
+
 [workflows]: https://github.com/GunarsK-portfolio/workflows
