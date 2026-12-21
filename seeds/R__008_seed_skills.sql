@@ -1,7 +1,7 @@
 -- Seed skills based on actual technologies used in the portfolio project
 
 WITH skill_types AS (
-    SELECT id, name FROM portfolio.cl_skill_types
+    SELECT id, name, display_order FROM portfolio.cl_skill_types
 ),
 skills_data(skill_name, type_name, is_visible, display_order) AS (
     VALUES
@@ -61,6 +61,7 @@ SELECT
     sd.display_order
 FROM skills_data sd
 JOIN skill_types st ON sd.type_name = st.name
+ORDER BY st.display_order, sd.display_order
 ON CONFLICT (skill) DO UPDATE SET
     skill_type_id = EXCLUDED.skill_type_id,
     is_visible = EXCLUDED.is_visible,
