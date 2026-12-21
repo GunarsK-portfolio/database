@@ -157,7 +157,7 @@ Email verification tokens for user email confirmation.
 
 #### files
 
-Generic S3 file storage for images, PDFs, documents, and other files.
+S3 storage for uploaded images.
 
 | Column | Type | Constraints | Description |
 | ------ | ---- | ----------- | ----------- |
@@ -166,8 +166,8 @@ Generic S3 file storage for images, PDFs, documents, and other files.
 | s3_bucket | VARCHAR(100) | NOT NULL | S3 bucket name where file is stored |
 | file_name | VARCHAR(255) | | Original filename uploaded by user |
 | file_size | BIGINT | | File size in bytes |
-| mime_type | VARCHAR(100) | | MIME type (e.g., image/png, application/pdf) |
-| file_type | VARCHAR(50) | | Category for filtering: image, pdf, document, etc. |
+| mime_type | VARCHAR(100) | | MIME type (e.g., image/png, image/webp) |
+| file_type | VARCHAR(50) | | Upload category: portfolio-image or miniature-image |
 | created_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Timestamp when file was uploaded |
 
 **Indexes:**
@@ -189,18 +189,20 @@ Portfolio owner profile information (singleton table, should have exactly 1 row)
 | full_name | VARCHAR(100) | NOT NULL | Full name of portfolio owner |
 | title | VARCHAR(100) | | Professional title or headline |
 | bio | TEXT | | Biography or about section (supports markdown) |
+| specialty | VARCHAR(200) | | What the owner is best at |
+| interests | VARCHAR(200) | | What the owner does besides work |
 | email | VARCHAR(100) | | Public contact email address |
 | phone | VARCHAR(20) | | Public contact phone number |
 | location | VARCHAR(100) | | Current location (e.g., City, Country) |
+| github | VARCHAR(255) | | GitHub profile URL |
+| linkedin | VARCHAR(255) | | LinkedIn profile URL |
 | avatar_file_id | BIGINT | FK → storage.files | Profile photo stored in S3 |
-| resume_file_id | BIGINT | FK → storage.files | Resume PDF stored in S3 |
 | created_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Timestamp when profile was created |
 | updated_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Timestamp when profile was last updated |
 
 **Foreign Keys:**
 
 - `avatar_file_id` → `storage.files(id)` ON DELETE SET NULL
-- `resume_file_id` → `storage.files(id)` ON DELETE SET NULL
 
 **Triggers:**
 
@@ -268,7 +270,8 @@ Professional software development portfolio projects.
 | Column | Type | Constraints | Description |
 | ------ | ---- | ----------- | ----------- |
 | id | BIGSERIAL | PRIMARY KEY | Unique project identifier |
-| title | VARCHAR(200) | NOT NULL | Project title |
+| title | VARCHAR(200) | UNIQUE, NOT NULL | Project title |
+| slug | VARCHAR(100) | UNIQUE, NOT NULL | Address of the project page: lower-case letters and digits in hyphen-separated words |
 | category | VARCHAR(100) | | Project category (e.g., Web App, Mobile App, CLI Tool) |
 | description | TEXT | | Short project description (1-2 sentences) |
 | long_description | TEXT | | Detailed project description (supports markdown) |
@@ -291,6 +294,11 @@ Professional software development portfolio projects.
 **Foreign Keys:**
 
 - `image_file_id` → `storage.files(id)` ON DELETE SET NULL
+
+**Constraints:**
+
+- `chk_portfolio_projects_dates` - end_date is NULL or on/after start_date
+- `chk_portfolio_projects_slug` - slug matches `^[a-z0-9]+(-[a-z0-9]+)*$`
 
 **Indexes:**
 
@@ -739,7 +747,6 @@ COMMIT;
 ### Portfolio Domain
 
 - `profile.avatar_file_id` → `storage.files` (1:1)
-- `profile.resume_file_id` → `storage.files` (1:1)
 - `portfolio_projects.image_file_id` → `storage.files` (1:1)
 - `skills.skill_type_id` → `cl_skill_types` (N:1)
 - `portfolio_projects` ←→ `skills` via `project_technologies` (M:N)
