@@ -1,14 +1,13 @@
 -- Seed portfolio projects data
 
 WITH projects_data(
-    project_title, project_slug, category_name, short_desc, long_desc, github_url, live_url,
+    project_title, category_name, short_desc, long_desc, github_url, live_url,
     start_date, end_date, is_ongoing, team_size, role_name, featured, display_order,
     features_json, challenges_json, learnings_json
 ) AS (
     VALUES
     (
         'Portfolio Management System',
-        'portfolio',
         'Web Application',
         'Full-stack portfolio management system with admin dashboard and public website',
         'A comprehensive portfolio management system built with microservices architecture. Features separate admin and public interfaces, cloud-native deployment, and modern CI/CD practices.',
@@ -21,7 +20,6 @@ WITH projects_data(
     ),
     (
         'E-Commerce Platform',
-        'e-commerce-platform',
         'Web Application',
         'Scalable e-commerce platform with payment integration and inventory management',
         'Built a robust e-commerce platform handling thousands of products and orders. Integrated multiple payment gateways and implemented real-time inventory tracking.',
@@ -34,7 +32,6 @@ WITH projects_data(
     ),
     (
         'Task Management CLI Tool',
-        'task-management-cli-tool',
         'CLI Tool',
         'Command-line task management tool with Git-like interface',
         'A powerful CLI tool for managing tasks and projects with an intuitive Git-like command structure. Supports task dependencies, time tracking, and custom workflows.',
@@ -47,7 +44,6 @@ WITH projects_data(
     ),
     (
         'API Gateway Service',
-        'api-gateway-service',
         'Microservice',
         'High-performance API gateway with rate limiting and authentication',
         'Custom API gateway service built with Go handling authentication, rate limiting, and request routing for microservices architecture.',
@@ -60,17 +56,16 @@ WITH projects_data(
     )
 )
 INSERT INTO portfolio.portfolio_projects (
-    title, slug, category, description, long_description, github_url, live_url,
+    title, category, description, long_description, github_url, live_url,
     start_date, end_date, is_ongoing, team_size, role, featured, display_order,
     features, challenges, learnings
 )
 SELECT
-    pd.project_title, pd.project_slug, pd.category_name, pd.short_desc, pd.long_desc, pd.github_url, pd.live_url,
+    pd.project_title, pd.category_name, pd.short_desc, pd.long_desc, pd.github_url, pd.live_url,
     pd.start_date, pd.end_date, pd.is_ongoing, pd.team_size, pd.role_name, pd.featured, pd.display_order,
     pd.features_json, pd.challenges_json, pd.learnings_json
 FROM projects_data pd
 ON CONFLICT (title) DO UPDATE SET
-    slug = EXCLUDED.slug,
     category = EXCLUDED.category,
     description = EXCLUDED.description,
     long_description = EXCLUDED.long_description,

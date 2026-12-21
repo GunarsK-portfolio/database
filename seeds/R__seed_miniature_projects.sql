@@ -1,7 +1,7 @@
 -- Seed miniature projects data
 
 WITH theme_lookup AS (
-    SELECT id, name, display_order FROM miniatures.miniature_themes
+    SELECT id, name FROM miniatures.miniature_themes
 ),
 projects_data(
     project_title, project_description, completed_date, scale_size, manufacturer_name,
@@ -44,7 +44,6 @@ SELECT
     pd.time_spent_hours, pd.difficulty_level, tl.id, pd.display_order
 FROM projects_data pd
 LEFT JOIN theme_lookup tl ON pd.theme_name = tl.name
-ORDER BY tl.display_order, pd.display_order
 ON CONFLICT (title) DO UPDATE SET
     description = EXCLUDED.description,
     completed_date = EXCLUDED.completed_date,
