@@ -68,7 +68,7 @@ tasks:
   ci:lint-markdown:
     desc: Lint Markdown files
     cmds:
-      - npx --yes markdownlint-cli2@0.24.2
+      - npx --yes markdownlint-cli2@0.25.0
 
   ci:check-migrations:
     desc: Validate migration file naming convention
