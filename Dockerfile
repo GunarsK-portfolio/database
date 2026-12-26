@@ -1,5 +1,5 @@
 # Release image: Flyway with migrations/ baked in
-FROM flyway/flyway:13@sha256:9d5a0f832e80523102ab5a3ff8add9cdf8d7025de771bc5e573609af74ffbed7
+FROM flyway/flyway:13@sha256:c296dd596087448646d5133af517e2135821cad84f4db9dece0ee96d6df962d4
 
 # Security update - CACHE_BUST is set by the release workflow to force a fresh apt upgrade
 USER root
